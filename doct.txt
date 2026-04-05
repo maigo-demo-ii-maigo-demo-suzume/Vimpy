@@ -1,0 +1,141 @@
+Vimpy V0.1 是一个增强的命令行文本编辑器，模拟 Vim 的核心编辑功能。
+相比于上一个版本，本版本修复了文件读取错误、行号索引混乱等关键问题，
+新增了退出编辑模式、新建空行、删除行等命令，并改进了文件编码处理与命令解析逻辑。
+
+文件结构
+main.py：主程序文件，包含 Vimpy 类及程序入口。
+
+help_file.txt：帮助信息文件（需 UTF-8 编码），通过 help 命令显示。
+
+依赖环境
+Python 3.x
+
+标准库：os, re, subprocess, sys
+
+快速开始
+bash
+python main.py
+启动后显示欢迎信息，进入命令输入循环（主命令模式）：
+
+text
+Welcome to use vimpy
+>>
+命令语法
+命令格式：命令 [参数1] [参数2]
+
+支持的命令列表
+命令	参数	说明
+help	无	显示帮助信息（读取 help_file.txt）
+op_fl	<文件名>	打开文件（以 a+ 模式，UTF-8 编码）。若文件不存在则创建。打开后自动进入编辑模式
+ch_ln	<行号>	在编辑模式中跳转到指定行（行号从 1 开始）
+rep	<原词> <新词>	在当前文件的所有行中，将全部 <原词> 替换为 <新词>（支持带空格的原词/新词？语法：rep "old word" "new word"）
+w	无	将当前缓冲区内容保存到已打开的文件中（需已通过 op_fl 打开文件）
+q	无	退出程序（不保存）
+wq	无	保存并退出程序（需已打开文件）
+try_run	<文件名.py>	尝试运行指定的 Python 文件
+qe	无	退出编辑模式，返回主命令模式
+crt_nl	无	在当前文件末尾新建一个空行（需已打开文件）
+dd	<行号>	删除指定行（行号从 0 开始？注意：参数为行索引，见注意事项）
+使用流程示例
+1. 打开文件并编辑
+text
+>> op_fl test.txt
+程序显示文件内容（每行前带行号），并进入编辑模式：
+
+text
+------fellow are file context------
+line 1:Hello world
+line 2:This is a test.
+-----------------------------------
+current line:1 >
+在编辑模式下：
+
+直接输入文本：替换当前行的内容，并自动移动到下一行。
+
+输入以冒号开头的命令：执行支持的命令（如 :w、:ch_ln 2、:qe 等）。
+
+2. 在编辑模式下使用命令
+text
+current line:1 > :ch_ln 2      # 跳转到第2行
+current line:2 > :rep old new   # 全局替换
+current line:2 > :w              # 保存文件
+current line:2 > :qe             # 退出编辑模式，回到主命令模式
+3. 在主命令模式下运行 Python 脚本
+text
+>> try_run script.py
+输出示例：
+
+text
+start run sub process...
+------fellow is the outputs of sub process------
+...（子进程输出）...
+----------------sub process end----------------
+exit code:0
+类与方法说明
+class Vimpy
+管理所有编辑操作和命令处理的主类。
+
+属性
+属性	类型	说明
+cmds	list	支持的命令名称列表
+cmd_format	re.Pattern	解析命令行的正则表达式：r'(\w+)(\s)?(".+")?(\s)?(.+)?'
+operate_system	str	操作系统标识（sys.platform）
+active	bool	程序运行标志，False 时退出主循环
+file_obj	_io.TextIOWrapper 或 None	当前打开的文件对象
+edit_status	bool	编辑模式标志，False 时退出编辑模式回到主命令模式
+lines	list	存储文件每行内容的列表（每行以 \n 结尾）
+original_file_content	list	打开文件时的原始内容副本（当前未使用）
+filename	str	当前打开的文件名
+current_line	int	当前编辑的行索引（0-based）
+help_file	str	帮助文件名，默认为 'help_file.txt'
+方法
+run()
+主程序入口。循环接收用户输入，解析命令并调用 _command_process()。
+
+_command_process(argus)
+处理解析后的命令及参数。
+
+参数：argus (list) – 形如 [cmd, arg1, arg2] 的列表。
+
+行为：根据命令名和参数个数分发到具体方法或执行相应操作。
+
+_write_file()
+将 self.lines 写入文件。先关闭原文件对象，以写入模式（根据系统编码）重新打开，写入所有行，再以 'r+' 模式重新打开文件对象以便后续编辑。
+
+_write_and_quit()
+保存文件（同 _write_file() 的写入部分），并将 self.active 设为 False 退出程序。
+
+_print_help()
+打开 self.help_file（UTF-8 编码）并打印其全部内容。
+
+_edit_file()
+编辑模式的主循环。循环条件为 self.active and self.edit_status。在循环中：
+
+若文件为空，打印提示；否则显示所有行及其行号。
+
+显示当前行号提示（current line:N >，N 从 1 开始）。
+
+若用户输入以冒号开头，解析命令并执行（_command_process）。
+
+否则，调用 _change_line_content 替换当前行内容，并将当前行索引 self.current_line 加 1。
+
+_change_line(change_to_line)
+设置当前行为 change_to_line（0-based）。若目标行超出范围则打印错误。
+
+_replace_word(target, replace_word)
+对 self.lines 中每一行执行字符串替换，将所有 target 替换为 replace_word。
+
+_open_file(filename, mode='a+')
+打开文件（默认 'a+' 模式，UTF-8 编码）。读取所有行存入 self.lines（每行保留换行符），并复制一份到 self.original_file_content。
+
+_change_line_content(index, content)
+将 self.lines 中索引 index 的行内容替换为 content（自动添加换行符）。若 index 等于当前行数（即末尾追加），则 append；若超出范围则报错（当前实现中仅处理 index == len(lines) 的情况，超出会触发 IndexError？实际代码仅处理 index < len(lines) 和 index == len(lines)，未处理 index > len(lines)）。
+
+_confirm_encode()
+根据操作系统返回文件编码：Windows 返回 'gbk'，其他返回 'utf-8'。
+
+_format_cmd(cmd)
+静态方法。清理命令解析结果列表：移除 ' ' 和 None 元素，并处理 op_fl 命令中文件名可能带双引号的情况（去除引号）。返回格式化后的列表。
+
+_try_run(need2run)
+静态方法。若参数以 .py 结尾，使用 subprocess.Popen 运行脚本，等待结束并打印退出码。
