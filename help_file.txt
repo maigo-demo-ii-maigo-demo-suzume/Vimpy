@@ -1,4 +1,41 @@
-10010110100
-10111010101
-10100101100
-01101010111
+Welcome to Vimpy Editor!
+
+Command list (enter at ">>" prompt):
+  help                    Show this help message.
+  op_fl <filename> [encoding]  Open a file for editing. If encoding is omitted, auto-detect (gbk on Windows, utf-8 elsewhere).
+                          Create a new file if it does not exist.
+  ch_ln <line_number>     Jump to the specified line (line numbers start at 1).
+  rep <old_word> <new_word>  Replace all occurrences of old_word with new_word in the current file.
+  w                       Save the current edits to the file (stay in editor).
+  q                       Quit Vimpy program.
+  wq                      Save and quit the program.
+  try_run <filename> [args...]  Try to run a .py file with Python, optionally passing additional arguments.
+  qe                      Quit edit mode (return to main command loop).
+  wqe                     Save current edits and quit edit mode.
+  crt_nl                  Create a new empty line at the end of the current file.
+  dd <line_number>        Delete the specified line (line numbers start at 1).
+
+
+Edit mode instructions:
+  After opening a file with op_fl, you enter edit mode. The current file content and line number are displayed.
+  You can then type:
+    - Any string NOT starting with a colon: replaces the current line's content and moves to the next line.
+    - A command starting with a colon (e.g., :w, :q): executes the corresponding editor command.
+  To exit edit mode, use :qe or :wqe.
+
+Example(an example process of running)
+  >> op_fl my_file.txt                               Open my_file.txt for editing
+   ------fellow are file context------
+   (here are file content)
+   -----------------------------------
+   current line:1 > :ch_ln 5                         Jump to line 5
+   ------fellow are file context------
+   (here are file content)
+   -----------------------------------
+   current line:5 > :rep foo bar                     Replace all "foo" with "bar"
+   ------fellow are file context------
+   (here are file content)
+   -----------------------------------
+   current line:5 > :wqe                             Save and quit from edit mode
+  >> try_run test.py arg1 arg2                       Run test.py with arguments arg1 arg2
+  >> q                                               Quit
